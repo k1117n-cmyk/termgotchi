@@ -78,7 +78,8 @@ Do not overwrite raw `preexec()` / `precmd()` functions directly.
 
 ## Persistence Policy
 
-- state is updated through temp file + `mv`
+- The installer and runtime use `zsystem flock` from `zsh/system` to lock `~/.termgotchi/state.lock`. Writers wait up to five seconds before reporting an error.
+- The lock covers the read, update, and replacement of `state.json`. A separate lock file keeps the lock valid when the runtime replaces the save with `mv`.
 - no destructive resets without explicit request
 - broken state should be backed up before replacement
 - imported state should be validated before replacement
@@ -88,7 +89,7 @@ Do not overwrite raw `preexec()` / `precmd()` functions directly.
 
 Removal should be explicit and reversible:
 
-1. remove the guarded `# termgotchi` source line from `~/.zshrc`
+1. remove the guarded `# termgotchi` source line from `~/.zshrc`, preserving the link if it points to a managed dotfile
 2. remove `~/.termgotchi/`
 3. open a new shell
 

@@ -130,7 +130,7 @@ Persistent state lives in:
 ### Normal Use Mood Recovery
 
 - each recorded normal command restores `mood +1`
-- clamp passive mood recovery to `80`
+- stop passive recovery at `80` and preserve higher values
 - explicit care commands can still raise mood above `80`
 
 ### Level Threshold
@@ -242,7 +242,7 @@ Important:
 
 - do not apply decay from `tg_status` in MVP
 - do not decrease `health` yet
-- avoid repeated decay from the same idle window
+- measure idle time from the later of `last_active_at` and `last_decay_at` to avoid repeated decay during the same idle window
 
 ## Display
 

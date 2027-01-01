@@ -16,21 +16,27 @@ tg_fail() {
 }
 
 tg_remove_source_line() {
-  local temp_file
+  local temp_file target grep_status=0
 
   [[ -f "${TG_ZSHRC_FILE}" ]] || return 0
+  # Replace the resolved target beside the original, leaving dotfile links intact.
+  target="${TG_ZSHRC_FILE:A}"
+  grep -Fqx "${TG_SOURCE_LINE}" "${target}" || grep_status=$?
+  (( grep_status == 1 )) && return 0
+  (( grep_status == 0 )) || return 1
 
-  temp_file="$(mktemp "${HOME}/.zshrc.termgotchi.XXXXXX")" || return 1
+  temp_file="$(mktemp "${target:h}/.zshrc.termgotchi.XXXXXX")" || return 1
+  cp -p "${target}" "${temp_file}" || {
+    rm -f "${temp_file}"
+    return 1
+  }
 
-  if ! grep -Fvx "${TG_SOURCE_LINE}" "${TG_ZSHRC_FILE}" > "${temp_file}"; then
-    local grep_status=$?
-    if (( grep_status != 1 )); then
-      rm -f "${temp_file}"
-      return 1
-    fi
-  fi
+  awk -v line="${TG_SOURCE_LINE}" '$0 != line' "${target}" > "${temp_file}" || {
+    rm -f "${temp_file}"
+    return 1
+  }
 
-  mv "${temp_file}" "${TG_ZSHRC_FILE}" || {
+  mv "${temp_file}" "${target}" || {
     rm -f "${temp_file}"
     return 1
   }

@@ -4,7 +4,14 @@ Term-gotchi release notes.
 
 This file summarizes user-facing changes without requiring readers to inspect every commit.
 
-## Unreleased
+## 0.8.2 - 2027-01-01
+
+- Preserve symlinks to managed shell configuration files during uninstall.
+- Serialize save updates across terminal sessions to prevent lost progress.
+- Back up and recreate empty or invalid saves during installation.
+- Measure idle time from the most recent activity or decay.
+- Preserve Mood above 80 when recording ordinary commands.
+- Include the demo GIF and quick start instructions in both languages in release packages.
 
 - Added passive Mood recovery from normal command use, capped at 80 so care commands still matter.
 - Kept `tg_talk` care-state responses at full lesson depth, including Phrase, Theme, Tone, Meaning, and Example fields.

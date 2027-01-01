@@ -8,12 +8,33 @@
 Term-gotchi は `zsh` 向けのターミナルコンパニオンです。  
 普段のコマンドライン作業を、英語学習の雰囲気を持った軽い育成ゲームに変えます。
 
-## 関連記事
+## デモ
 
-- [Term-gotchi: zshで育てるミニペットアプリ](https://pc-fan.net/term-gotchi-zsh-mini-pet-app/)
-- [Term-gotchi 成長記録: shell hook から buddy まで](https://pc-fan.net/term-gotchi-growth-history/)
-- [Term-gotchi tg_talk: ターミナルで英語練習](https://pc-fan.net/term-gotchi-tg-talk-english-practice/)
-- [Term-gotchi を Git / GitHub で配布する](https://pc-fan.net/term-gotchi-git-github-distribution/)
+![Term-gotchi の動作デモ](assets/termgotchi-demo.gif)
+
+[English README](./README.md)
+
+## クイックスタート
+
+`git`、`zsh`（`zsh/system` が使える環境）、`jq` が必要です。
+
+```sh
+git clone https://github.com/k1117n-cmyk/termgotchi.git && cd termgotchi && zsh ./install.zsh
+```
+
+新しい `zsh` を開いて、コンパニオンの姿とステータスを確認しましょう。
+
+```sh
+tg_status
+```
+
+## 主な機能
+
+- **普段の作業で育成**　コマンドを使うと経験値がたまり、Mood が 80 まで回復します。80 を超えている場合はその値を維持します。長く放置すると Mood が下がることがあります。
+- **5段階の進化**　レベルと使ったコマンドの種類に応じて、`egg` → `sprout` → `buddy` → `builder` → `sage` と進化します。`builder` では `tg_build`、`sage` では `tg_study` が使えます。
+- **お世話と英語学習**　`tg_feed` で食事、`tg_clean` で掃除、`tg_train` でトレーニングができます。`tg_talk` では英語のフレーズと会話例を学べます。
+- **成長の記録**　`tg_status` で現在の姿とステータス、`tg_history` で最近の成長履歴を確認できます。
+- **バックアップと移行**　`tg_export` と `tg_import` で育成データを別の端末に移せます。
 
 ## コンセプト
 
@@ -21,11 +42,6 @@ Term-gotchi は `zsh` 向けのターミナルコンパニオンです。
 - コンパニオンは英語コマンドに反応する
 - コマンドの種類と継続利用でレベルアップや進化が進む
 - ターミナルの実用性は維持し、既存の shell ワークフローを壊さない
-
-## 現在の状態
-
-初期実装はすでに始まっています。  
-安全なインストーラ、ランタイムローダー、初期 state、`tg_status`、`tg_history`、お世話コマンド、最終形専用コマンド、放置による減衰、手動 state 移行、通常コマンドからの受動成長フックが入っています。
 
 ## インストール
 
@@ -74,22 +90,7 @@ tg_import ~/Desktop/termgotchi-state.json
 `tg_export` は引数なしの場合、カレントディレクトリに `termgotchi-state.<timestamp>.json` を作成します。  
 `tg_import` は指定ファイルを検証してから現在の state をバックアップし、取り込みます。引数なしの場合は、カレントディレクトリ、`~/Desktop`、`~/Downloads` から候補を探し、1件だけ見つかればそのファイルを取り込みます。
 
-## 予定している MVP
-
-- `install.zsh` が `~/.termgotchi/` に必要ファイルを配置する
-- `termgotchi.zsh` を `.zshrc` から読み込む
-- `tg_status` が現在状態と ASCII アートを表示する
-- `tg_history` が最近の成長イベントを表示する
-- `tg_feed`、`tg_clean`、`tg_talk`、`tg_train`、`tg_study`、`tg_build` で直接インタラクションできる
-- `tg_export`、`tg_import` で state を手動バックアップ・移行できる
-- 通常コマンドが `preexec` / `precmd` 経由で XP を与え、Mood を 80 まで回復する
-- レベルアップとコマンド種類に応じた進化:
-  - `egg -> sprout`
-  - `sprout -> buddy`
-  - `buddy -> builder`
-  - `builder -> sage`
-
-## 予定ディレクトリ構成
+## ディレクトリ構成
 
 ```text
 termgotchi/
@@ -134,18 +135,9 @@ zsh ./scripts/package.zsh
 - `dist/termgotchi-<version>.zip`
 - `dist/termgotchi-<version>.checksums.txt`
 
-パッケージには、ランタイム、インストーラ、アンインストーラ、ASCII アート、主要ドキュメントが入ります。
+パッケージには、ランタイム、インストーラ、アンインストーラ、ASCII アート、デモ GIF、主要ドキュメントが入ります。
 
-## MVP の優先順位
-
-1. 安全なインストールと shell 統合
-2. `tg_status` と永続 state
-3. お世話コマンド: `tg_feed`、`tg_clean`、`tg_talk`
-4. 通常コマンドからの受動的な成長
-5. レベルアップと進化
-6. 最小限の放置減衰
-
-## MVP でやらないこと
+## 対象外の機能
 
 - 複数 shell 対応
 - 完全な TUI
@@ -161,3 +153,10 @@ zsh ./scripts/package.zsh
 - ユーザーの shell function を直接上書きしない
 - state 処理が壊れたら安全側に倒す
 - データは `~/.termgotchi/` に置く
+
+## 関連記事
+
+- [Term-gotchi: zshで育てるミニペットアプリ](https://pc-fan.net/term-gotchi-zsh-mini-pet-app/)
+- [Term-gotchi 成長記録: shell hook から buddy まで](https://pc-fan.net/term-gotchi-growth-history/)
+- [Term-gotchi tg_talk: ターミナルで英語練習](https://pc-fan.net/term-gotchi-tg-talk-english-practice/)
+- [Term-gotchi を Git / GitHub で配布する](https://pc-fan.net/term-gotchi-git-github-distribution/)

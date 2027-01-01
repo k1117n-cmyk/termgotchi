@@ -17,7 +17,7 @@ typeset -g TG_SELECTED_TALK_MEANING=""
 typeset -g TG_SELECTED_TALK_EXAMPLE_A=""
 typeset -g TG_SELECTED_TALK_EXAMPLE_B=""
 if [[ "${(t)TG_RUNTIME_VERSION-}" != *readonly* ]]; then
-  typeset -g TG_RUNTIME_VERSION="0.8.1"
+  typeset -g TG_RUNTIME_VERSION="0.8.2"
 fi
 
 tg_now() {
@@ -74,7 +74,7 @@ tg_load_state() {
     return 1
   fi
 
-  if ! jq empty "${TG_STATE_FILE}" >/dev/null 2>&1; then
+  if ! tg_validate_state_file "${TG_STATE_FILE}" >/dev/null 2>&1; then
     tg_print_runtime_error "state file is invalid: ${TG_STATE_FILE}"
     return 1
   fi
@@ -85,13 +85,15 @@ tg_load_state() {
 tg_validate_state_file() {
   local state_file="$1"
 
-  jq -e '
-    type == "object"
-    and (.version | type == "number")
-    and (.level | type == "number")
-    and (.xp | type == "number")
-    and (.xp_to_next | type == "number")
-    and (.unique_commands | type == "array")
+  jq -se '
+    length == 1 and (.[0] |
+      type == "object"
+      and (.version | type == "number")
+      and (.level | type == "number")
+      and (.xp | type == "number")
+      and (.xp_to_next | type == "number")
+      and (.unique_commands | type == "array")
+    )
   ' "${state_file}" >/dev/null 2>&1
 }
 
@@ -140,6 +142,21 @@ tg_read_recent_events() {
   ' "${TG_STATE_FILE}"
 }
 
+# Hold a stable lock across the entire read/modify/rename operation.
+tg_with_state_lock() {
+  local lock_file="${TG_HOME}/state.lock" lock_fd
+  if ! zmodload zsh/system || ! : >> "${lock_file}" ||
+     ! zsystem flock -t 5 -i 0.02 -f lock_fd "${lock_file}"; then
+    tg_print_runtime_error "could not lock Term-gotchi state"
+    return 1
+  fi
+  {
+    "$@"
+  } always {
+    zsystem flock -u "${lock_fd}"
+  }
+}
+
 tg_save_state_with_filter() {
   local jq_filter="$1"
   local temp_file
@@ -155,7 +172,7 @@ tg_save_state_with_filter() {
     return 1
   fi
 
-  if ! jq empty "${temp_file}" >/dev/null 2>&1; then
+  if ! tg_validate_state_file "${temp_file}" >/dev/null 2>&1; then
     rm -f "${temp_file}"
     tg_print_runtime_error "generated invalid state"
     return 1
@@ -347,7 +364,8 @@ tg_apply_progress() {
 | (if "${count_command}" == "1" then ((\$state.command_count // 0) + 1) else (\$state.command_count // 0) end) as \$next_command_count
 | (if "${count_command}" == "1" and \$existing_index == null then \$unique_commands + ["${command_name}"] else \$unique_commands end) as \$next_unique_commands
 | (${earned_xp} + (if "${count_command}" == "1" and \$existing_index == null then 2 else 0 end)) as \$total_earned_xp
-| (if "${count_command}" == "1" then [((\$state.mood // 80) + 1), 80] | min else (\$state.mood // 80) end) as \$next_mood
+| (\$state.mood // 80) as \$mood
+| (if "${count_command}" == "1" and \$mood < 80 then [\$mood + 1, 80] | min else \$mood end) as \$next_mood
 | ((\$state.xp // 0) + \$total_earned_xp) as \$raw_xp
 | ((\$state.level // 1)) as \$current_level
 | (20 + ((\$current_level - 1) * 10)) as \$current_threshold
@@ -407,7 +425,7 @@ tg_apply_idle_decay() {
     return 1
   fi
 
-  local last_active_at last_decay_at baseline now now_epoch baseline_epoch elapsed_seconds
+  local last_active_at last_decay_at now now_epoch baseline_epoch decay_epoch elapsed_seconds
   local hunger mood next_hunger next_mood status_message
 
   last_active_at="$(tg_get_state_value '.last_active_at' '""')"
@@ -415,15 +433,13 @@ tg_apply_idle_decay() {
   now="$(tg_now)"
   now_epoch="$(tg_to_epoch "${now}")" || return 0
 
-  if [[ -n "${last_decay_at}" ]]; then
-    baseline="${last_decay_at}"
-  else
-    baseline="${last_active_at}"
+  baseline_epoch="$(tg_to_epoch "${last_active_at}")" || baseline_epoch=0
+  if [[ -n "${last_decay_at}" ]] && decay_epoch="$(tg_to_epoch "${last_decay_at}")"; then
+    if (( decay_epoch > baseline_epoch )); then
+      baseline_epoch="${decay_epoch}"
+    fi
   fi
-
-  [[ -z "${baseline}" ]] && return 0
-
-  baseline_epoch="$(tg_to_epoch "${baseline}")" || return 0
+  (( baseline_epoch > 0 )) || return 0
   elapsed_seconds=$(( now_epoch - baseline_epoch ))
 
   if (( elapsed_seconds < 21600 )); then
@@ -562,6 +578,10 @@ tg_xp_for_command() {
 }
 
 tg_record_command_progress() {
+  tg_with_state_lock tg_record_command_progress_locked "$@"
+}
+
+tg_record_command_progress_locked() {
   local command_name="${1:-}"
 
   if tg_command_is_internal "${command_name}"; then
@@ -728,6 +748,10 @@ tg_find_import_candidates() {
 }
 
 tg_import() {
+  tg_with_state_lock tg_import_locked "$@"
+}
+
+tg_import_locked() {
   local import_source="${1:-}"
   local backup_file temp_file now
   local -a import_candidates
@@ -817,6 +841,10 @@ tg_import() {
 }
 
 tg_feed() {
+  tg_with_state_lock tg_feed_locked "$@"
+}
+
+tg_feed_locked() {
   local hunger next_hunger next_mood
   local -a care_lines updated_values
 
@@ -843,6 +871,10 @@ tg_feed() {
 }
 
 tg_clean() {
+  tg_with_state_lock tg_clean_locked "$@"
+}
+
+tg_clean_locked() {
   local next_health next_mood
   local -a updated_values
 
@@ -1094,6 +1126,10 @@ tg_talk() {
 }
 
 tg_train() {
+  tg_with_state_lock tg_train_locked "$@"
+}
+
+tg_train_locked() {
   local form earned_xp vocab_gain status_message
   local -a training_bonus
 
@@ -1109,6 +1145,10 @@ tg_train() {
 }
 
 tg_study() {
+  tg_with_state_lock tg_study_locked "$@"
+}
+
+tg_study_locked() {
   local form
 
   tg_apply_idle_decay || return 1
@@ -1120,6 +1160,10 @@ tg_study() {
 }
 
 tg_build() {
+  tg_with_state_lock tg_build_locked "$@"
+}
+
+tg_build_locked() {
   local form
 
   tg_apply_idle_decay || return 1

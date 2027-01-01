@@ -33,13 +33,14 @@ You do not need to copy `~/.termgotchi/` unless you want to migrate the current 
 
 Required:
 
-- `zsh`
+- `zsh` with the `zsh/system` module for file locking
 - `jq`
 
 Check:
 
 ```sh
 zsh --version
+zsh -fc 'zmodload zsh/system && whence zsystem'
 jq --version
 ```
 
@@ -128,6 +129,7 @@ The installer only does the following:
 
 - creates `~/.termgotchi/`
 - copies runtime files into `~/.termgotchi/`
+- locks `~/.termgotchi/state.lock` while checking or initializing `state.json`
 - initializes `state.json` if missing
 - appends one guarded source line to `~/.zshrc`
 
@@ -139,7 +141,7 @@ The source line is:
 
 ## Recovery Behavior
 
-If the target machine already has an invalid `~/.termgotchi/state.json`:
+If the target machine already has an empty or invalid `~/.termgotchi/state.json`:
 
 - the installer backs it up into `~/.termgotchi/backup/`
 - a new state file is created

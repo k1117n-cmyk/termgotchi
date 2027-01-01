@@ -45,9 +45,10 @@ main() {
   [[ ! -e "${ARCHIVE_TGZ}" ]] || tg_fail "${ARCHIVE_TGZ} already exists"
   [[ ! -e "${ARCHIVE_ZIP}" ]] || tg_fail "${ARCHIVE_ZIP} already exists"
 
-  mkdir -p "${PACKAGE_DIR}/art" "${PACKAGE_DIR}/docs" || \
+  mkdir -p "${PACKAGE_DIR}/art" "${PACKAGE_DIR}/docs" "${PACKAGE_DIR}/assets" || \
     tg_fail "failed to create package directories"
 
+  tg_copy_file "assets/termgotchi-demo.gif" "assets/termgotchi-demo.gif"
   tg_copy_file "README.md" "README.md"
   tg_copy_file "README.ja.md" "README.ja.md"
   tg_copy_file "CHANGELOG.md" "CHANGELOG.md"

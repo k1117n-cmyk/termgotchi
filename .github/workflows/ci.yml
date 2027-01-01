@@ -22,7 +22,10 @@ jobs:
           fi
 
       - name: Check zsh syntax
-        run: zsh -n install.zsh uninstall.zsh termgotchi.zsh scripts/package.zsh
+        run: |
+          for script in install.zsh uninstall.zsh termgotchi.zsh scripts/package.zsh demo/termgotchi-demo.zsh; do
+            zsh -n "$script" || exit 1
+          done
 
       - name: Build release package
         run: |

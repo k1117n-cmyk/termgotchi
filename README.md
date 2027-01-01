@@ -14,12 +14,27 @@ It turns everyday command-line work into a lightweight raising game with English
 
 Japanese README: [`README.ja.md`](./README.ja.md)
 
-## Articles
+## Quick Start
 
-- [Term-gotchi: a tiny zsh terminal pet app](https://pc-fan.net/term-gotchi-zsh-mini-pet-app/)
-- [Term-gotchi growth history: from shell hook to buddy](https://pc-fan.net/term-gotchi-growth-history/)
-- [Term-gotchi tg_talk: English practice in the terminal](https://pc-fan.net/term-gotchi-tg-talk-english-practice/)
-- [Term-gotchi Git/GitHub distribution workflow](https://pc-fan.net/term-gotchi-git-github-distribution/)
+You'll need `git`, `zsh` with the `zsh/system` module, and `jq`.
+
+```sh
+git clone https://github.com/k1117n-cmyk/termgotchi.git && cd termgotchi && zsh ./install.zsh
+```
+
+Open a new interactive `zsh` session and run the following command to see your companion.
+
+```sh
+tg_status
+```
+
+## Features
+
+- **Grow as you work.** Everyday commands earn XP and restore Mood up to 80. Long breaks can lower Mood.
+- **Watch your companion evolve.** Level up and use a variety of commands to progress from `egg` to `sprout`, `buddy`, `builder`, and finally `sage`. The `builder` form unlocks `tg_build`, and `sage` unlocks `tg_study`.
+- **Interact with your companion.** Try `tg_feed`, `tg_clean`, `tg_talk`, and `tg_train`.
+- **Check your progress.** `tg_status` shows your companion's ASCII art and current stats. `tg_history` lists recent growth events.
+- **Back up or move your companion.** Use `tg_export` and `tg_import` to transfer your saved state.
 
 ## Concept
 
@@ -27,11 +42,6 @@ Japanese README: [`README.ja.md`](./README.ja.md)
 - The companion responds to English commands.
 - Command variety and continued use drive level-ups and evolution.
 - The terminal stays usable; the companion should not break existing shell workflows.
-
-## Current Status
-
-Initial implementation has started.
-The safe installer, runtime loader, initial state, `tg_status`, `tg_history`, care commands, final-form commands, idle decay, manual state migration, and passive growth hooks are in place.
 
 ## Install
 
@@ -81,22 +91,7 @@ Without an argument, `tg_export` writes `termgotchi-state.<timestamp>.json` in t
 `tg_import` validates the selected file, backs up the current state, and then imports it.
 Without an argument, `tg_import` searches the current directory, `~/Desktop`, and `~/Downloads`; if exactly one candidate is found, it imports that file.
 
-## Planned MVP
-
-- `install.zsh` installs files into `~/.termgotchi/`
-- `termgotchi.zsh` is sourced from `.zshrc`
-- `tg_status` shows current state and ASCII art
-- `tg_history` shows recent growth events
-- `tg_feed`, `tg_clean`, `tg_talk`, `tg_train`, `tg_study`, and `tg_build` provide direct interaction
-- `tg_export`, `tg_import` support manual state backup and migration
-- normal commands grant XP and restore Mood up to 80 via `preexec` / `precmd`
-- level-up and command-variety evolution:
-  - `egg -> sprout`
-  - `sprout -> buddy`
-  - `buddy -> builder`
-  - `builder -> sage`
-
-## Planned Directory Layout
+## Directory Layout
 
 ```text
 termgotchi/
@@ -139,18 +134,9 @@ The script creates:
 - `dist/termgotchi-<version>.zip`
 - `dist/termgotchi-<version>.checksums.txt`
 
-The package includes the runtime, installer, uninstaller, ASCII art, and core docs.
+The package includes the runtime, installer, uninstaller, ASCII art, demo GIF, and core docs.
 
-## MVP Priorities
-
-1. Safe install and shell integration
-2. `tg_status` and persistent state
-3. care commands: `tg_feed`, `tg_clean`, `tg_talk`
-4. passive growth from normal commands
-5. level-up and evolution
-6. minimal idle decay
-
-## Non-Goals For MVP
+## Non-Goals
 
 - multi-shell support
 - full TUI
@@ -166,3 +152,10 @@ The package includes the runtime, installer, uninstaller, ASCII art, and core do
 - do not overwrite user shell functions directly
 - fail safe if state handling breaks
 - data lives in `~/.termgotchi/`
+
+## Articles
+
+- [Term-gotchi: a tiny zsh terminal pet app](https://pc-fan.net/term-gotchi-zsh-mini-pet-app/)
+- [Term-gotchi growth history: from shell hook to buddy](https://pc-fan.net/term-gotchi-growth-history/)
+- [Term-gotchi tg_talk: English practice in the terminal](https://pc-fan.net/term-gotchi-tg-talk-english-practice/)
+- [Term-gotchi Git/GitHub distribution workflow](https://pc-fan.net/term-gotchi-git-github-distribution/)

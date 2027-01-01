@@ -33,13 +33,14 @@ You do not need to copy `~/.termgotchi/` unless you want to migrate the current 
 
 Required:
 
-- `zsh`
+- `zsh` with the `zsh/system` module for file locking
 - `jq`
 
 Check:
 
 ```sh
 zsh --version
+zsh -fc 'zmodload zsh/system && whence zsystem'
 jq --version
 ```
 
@@ -91,6 +92,12 @@ tg_export ~/Desktop/termgotchi-state.json
 tg_import ~/Desktop/termgotchi-state.json
 ```
 
+If the target machine has exactly one `termgotchi-state*.json` or `state.json` candidate in the current directory, `~/Desktop`, or `~/Downloads`, you can also run:
+
+```sh
+tg_import
+```
+
 5. Open a new shell and run:
 
 ```sh
@@ -122,6 +129,7 @@ The installer only does the following:
 
 - creates `~/.termgotchi/`
 - copies runtime files into `~/.termgotchi/`
+- locks `~/.termgotchi/state.lock` while checking or initializing `state.json`
 - initializes `state.json` if missing
 - appends one guarded source line to `~/.zshrc`
 
@@ -133,7 +141,7 @@ The source line is:
 
 ## Recovery Behavior
 
-If the target machine already has an invalid `~/.termgotchi/state.json`:
+If the target machine already has an empty or invalid `~/.termgotchi/state.json`:
 
 - the installer backs it up into `~/.termgotchi/backup/`
 - a new state file is created
@@ -163,6 +171,7 @@ When moving between machines:
 - keep the repository contents the same on both sides when possible
 - avoid mixing an old `state.json` with heavily changed runtime code unless you test `tg_status` immediately after migration
 - if migration behaves oddly, back up `state.json`, reinstall, and retry with the backup copy
+- `tg_import` without an argument imports only when one clear candidate file is found
 - `tg_import` does not merge two independently changed states; choose one exported file deliberately
 
 ## Troubleshooting

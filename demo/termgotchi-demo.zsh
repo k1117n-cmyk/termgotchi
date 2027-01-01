@@ -1,11 +1,11 @@
 #!/bin/zsh
 set -eo pipefail
 
-cd /Users/noi/termgotchi
+cd "${0:A:h:h}"
 
-export HOME=/tmp/termgotchi-vhs-home
-rm -rf "${HOME}"
-mkdir -p "${HOME}"
+demo_home="$(mktemp -d "${TMPDIR:-/tmp}/termgotchi-vhs.XXXXXXXX")"
+trap 'rm -rf -- "$demo_home"' EXIT
+export HOME="$demo_home" ZDOTDIR="$demo_home"
 zsh ./install.zsh >/dev/null
 source "${HOME}/.termgotchi/termgotchi.zsh"
 
@@ -64,7 +64,7 @@ tg_record_command_progress git
 pause 1.2
 
 prompt "rg tg_status README.md termgotchi.zsh"
-rg -n "tg_status" README.md termgotchi.zsh | head -4
+rg -n "tg_status" README.md termgotchi.zsh | sed -n '1,4p'
 tg_record_command_progress rg
 pause 1.5
 

@@ -37,6 +37,21 @@ tg_append_source_line() {
   printf '\n%s\n' "${TG_SOURCE_LINE}" >> "${zshrc_file}" || return 1
 }
 
+tg_validate_state_file() {
+  local state_file="$1"
+
+  jq -se '
+    length == 1 and (.[0] |
+      type == "object"
+      and (.version | type == "number")
+      and (.level | type == "number")
+      and (.xp | type == "number")
+      and (.xp_to_next | type == "number")
+      and (.unique_commands | type == "array")
+    )
+  ' "${state_file}" >/dev/null 2>&1
+}
+
 tg_init_state() {
   local now="$1"
 
@@ -100,7 +115,13 @@ main() {
   cp "termgotchi.zsh" "${TG_RUNTIME_FILE}" || tg_fail "failed to copy termgotchi.zsh" 21
   cp art/*.txt "${TG_INSTALL_DIR}/art/" || tg_fail "failed to copy art assets" 21
 
-  if [[ -f "${TG_STATE_FILE}" ]] && ! jq empty "${TG_STATE_FILE}" >/dev/null 2>&1; then
+  # Use the runtime lock while checking and recovering existing saves.
+  local lock_file="${TG_INSTALL_DIR}/state.lock" lock_fd
+  zmodload zsh/system && : >> "${lock_file}" &&
+    zsystem flock -t 5 -i 0.02 -f lock_fd "${lock_file}" ||
+    tg_fail "could not lock Term-gotchi state" 21
+
+  if [[ -f "${TG_STATE_FILE}" ]] && ! tg_validate_state_file "${TG_STATE_FILE}" >/dev/null 2>&1; then
     tg_warn "existing state.json is invalid; backing it up and reinitializing"
     tg_backup_invalid_state || tg_fail "failed to back up invalid state.json" 24
   fi
@@ -108,7 +129,7 @@ main() {
   now="$(date '+%Y-%m-%dT%H:%M:%S%z')"
   tg_init_state "${now}" || tg_fail "failed to initialize state.json" 22
 
-  if ! jq empty "${TG_STATE_FILE}" >/dev/null 2>&1; then
+  if ! tg_validate_state_file "${TG_STATE_FILE}" >/dev/null 2>&1; then
     tg_fail "initialized state.json is invalid" 22
   fi
 
